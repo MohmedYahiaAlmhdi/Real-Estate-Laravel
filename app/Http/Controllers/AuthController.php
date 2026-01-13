@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Storage;
 
 class AuthController extends Controller
 {
-    // 🟢 Register
     public function register(RegisterRequest $request)
     {
         $profilePhoto = $request->file('profile_photo')->store('profile_photos', 'public');
@@ -32,13 +31,15 @@ class AuthController extends Controller
             'status' => 'pending',
         ]);
 
+        $token = $user->createToken('auth_token')->plainTextToken;
+
         return response()->json([
             'message' => 'Registration successful. Waiting for admin approval.',
-            'user' => $user
+            'user' => $user,
+            'token' => $token
         ], 201);
     }
 
-    // 🔑 Login
     public function login(LoginRequest $request)
     {
         $user = User::where('phone', $request->phone)->first();
@@ -64,7 +65,6 @@ class AuthController extends Controller
         ], 200);
     }
 
-    // 🚪 Logout
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
@@ -72,18 +72,14 @@ class AuthController extends Controller
         return response()->json(['message' => 'Logged out successfully'], 200);
     }
 
-    // 🔄 Update Profile (تم التعديل والإصلاح هنا)
     public function updateProfile(Request $request)
     {
-        /** @var \App\Models\User $user */
-        // ✅ التصحيح: استخدام $request->user() بدلاً من auth()->user()
         $user = $request->user(); 
 
         if (!$user) {
             return response()->json(['message' => 'User not found'], 404);
         }
 
-        // 1. التحقق من صحة البيانات
         $request->validate([
             'first_name' => 'required|string|max:255',
             'last_name'  => 'required|string|max:255',
@@ -91,23 +87,18 @@ class AuthController extends Controller
             'profile_photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:4096',
         ]);
 
-        // 2. تحديث النصوص
         $user->first_name = $request->first_name;
         $user->last_name = $request->last_name;
         $user->phone = $request->phone;
 
-        // 3. تحديث الصورة
         if ($request->hasFile('profile_photo')) {
-            // حذف الصورة القديمة
             if ($user->profile_photo && Storage::disk('public')->exists($user->profile_photo)) {
                 Storage::disk('public')->delete($user->profile_photo);
             }
-            // حفظ الجديدة
             $path = $request->file('profile_photo')->store('profile_photos', 'public');
             $user->profile_photo = $path;
         }
 
-        // 4. حفظ
         $user->save();
 
         return response()->json([
@@ -115,5 +106,21 @@ class AuthController extends Controller
             'message' => 'Profile updated successfully',
             'user' => $user,
         ], 200);
+    }
+
+
+public function updateFcmToken(Request $request)
+    {
+        $request->validate([
+            'fcm_token' => 'required|string'
+        ]);
+
+        $user = $request->user();
+        $user->update(['fcm_token' => $request->fcm_token]);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'FCM Token updated successfully'
+        ]);
     }
 }

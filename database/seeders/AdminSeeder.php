@@ -13,7 +13,7 @@ class AdminSeeder extends Seeder
      */
     public function run(): void
     {
-        // تحقق إنو الأدمن مو موجود مسبقًا
+       
         if (!User::where('role', 'admin')->exists()) {
             User::create([
                 'first_name' => 'Admin',

@@ -22,3 +22,12 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Firebase & Security
+firebase_credentials.json
+service-account-file.json
+*.json
+!composer.json
+!package.json
+!package-lock.json
+!phpactor.json
